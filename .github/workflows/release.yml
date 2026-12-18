@@ -1,0 +1,30 @@
+name: Publish download
+
+# Whenever a new portfolio-pulse.apk is pushed here, republish it as the latest
+# release, so the download link in the README always gives the newest app.
+on:
+  push:
+    branches: [main]
+    paths: [portfolio-pulse.apk]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" portfolio-pulse.apk \
+            --title "Portfolio Pulse for Android ($(date -u "+%d %b %Y"))" \
+            --notes "Download portfolio-pulse.apk below on your Android phone and open it to install or update." \
+            --latest
+          # Keep only the 3 newest releases.
+          gh release list --limit 100 --json tagName --jq '.[3:][].tagName' | while read -r t; do
+            gh release delete "$t" --yes --cleanup-tag
+          done
